@@ -1,3 +1,33 @@
+// Colours the cards of settled bets, and adds the colour key once any card has a colour.
+function colours() {
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  var css = el("style");
+  css.textContent = ".dl{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.dl div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.35;padding:3px 0}.dl span{min-width:0;color:var(--mut)}.dl b{flex:none;padding:3px 10px;border-radius:6px;background:var(--card2);color:inherit;font-size:14px}.dl .won b{background:#F2B632;color:#0B2545}.dl .plc b{background:#0B6E3A;color:#fff}.dl .lost b{color:var(--neg)}.dl .now b{background:#0B2545;color:#fff}#today .z-bet.dl-win{background:var(--pos-s);border-color:var(--pos)}#today .z-bet.dl-plc{background:rgba(70,130,215,.18);border-color:#4A82CC}#today .z-bet.dl-lost{background:var(--neg-s);border-color:var(--neg)}.dl-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:13px;color:var(--mut)}.dl-key i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid;margin-right:6px;vertical-align:-1px}.dl-sum{margin:0 0 10px;font-size:14px;color:var(--mut)}";
+  document.head.appendChild(css);
+  function paint(card, c) {
+    ["win", "plc", "lost"].forEach(function (k) { card.classList.toggle("dl-" + k, k === c); });
+  }
+  function key() {
+    var bets = document.querySelector("#today .z-bets");
+    if (!bets || document.querySelector("#today .dl-key") || !document.querySelector("#today .dl-win, #today .dl-plc, #today .dl-lost")) return;
+    var k = el("div", "dl-key");
+    [["var(--pos-s)", "var(--pos)", "Winning bet"], ["rgba(70,130,215,.18)", "#4A82CC", "Ran a place"], ["var(--neg-s)", "var(--neg)", "Losing bet"], ["var(--card)", "var(--line)", "No result, or scratched"]].forEach(function (c) {
+      var x = el("span"), i = el("i"); i.style.background = c[0]; i.style.borderColor = c[1]; x.appendChild(i); x.appendChild(document.createTextNode(c[2])); k.appendChild(x);
+    });
+    bets.before(k);
+  }
+  function settle() {
+    document.querySelectorAll("#today .z-bet").forEach(function (card) {
+      var r = card.querySelector(".z-res");
+      if (r) paint(card, r.classList.contains("w") ? "win" : r.classList.contains("l") ? "lost" : "");
+    });
+    key();
+  }
+  setInterval(settle, 1000);
+  settle();
+  return { el: el, paint: paint };
+}
+
 // Runs in the visitor's browser: puts each runner's live result on its bet card.
 function client() {
   var btn = document.querySelector('#today a[href*="/live?"]');
@@ -6,14 +36,10 @@ function client() {
     if (client.tries < 40) setTimeout(client, 500);
     return;
   }
-  var query = btn.getAttribute("href").split("?")[1], data = null, line = "", timer, asked = 0;
+  var query = btn.getAttribute("href").split("?")[1], el = tools.el, paint = tools.paint, data = null, line = "", timer, asked = 0;
   function key(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
-  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function ord(n) { return n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
   function clock(t) { return new Date(t).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); }
-  var css = el("style");
-  css.textContent = ".dl{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.dl div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.35;padding:3px 0}.dl span{min-width:0;color:var(--mut)}.dl b{flex:none;padding:3px 10px;border-radius:6px;background:var(--card2);color:inherit;font-size:14px}.dl .won b{background:#F2B632;color:#0B2545}.dl .plc b{background:#0B6E3A;color:#fff}.dl .lost b{color:var(--neg)}.dl .now b{background:#0B2545;color:#fff}#today .z-bet.dl-win{background:var(--pos-s);border-color:var(--pos)}#today .z-bet.dl-plc{background:rgba(70,130,215,.18);border-color:#4A82CC}#today .z-bet.dl-lost{background:var(--neg-s);border-color:var(--neg)}.dl-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:13px;color:var(--mut)}.dl-key i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid;margin-right:6px;vertical-align:-1px}.dl-sum{margin:0 0 10px;font-size:14px;color:var(--mut)}";
-  document.head.appendChild(css);
   function look(b) {
     if (b.st === "done") {
       if (b.place === 1) return ["won", "Won"];
@@ -32,9 +58,6 @@ function client() {
     var hit = hs.every(function (h) { return h.place && h.place <= need; });
     return [hit ? "won" : "lost", hit ? "Landed" : "Missed"];
   }
-  function paint(card, c) {
-    ["win", "plc", "lost"].forEach(function (k) { card.classList.toggle("dl-" + k, k === c); });
-  }
   function verdict(type, hs, all) {
     if (all) return all[0] === "won" ? "win" : "lost";
     if (hs.length !== 1 || hs[0].st !== "done") return "";
@@ -48,8 +71,7 @@ function client() {
     say(line);
     var p = document.querySelector('#today a[href*="/live?"]'); if (p) p.closest("p").style.display = "none";
     document.querySelectorAll("#today .z-bet").forEach(function (card) {
-      var settled = card.querySelector(".z-res");
-      if (settled) { paint(card, settled.classList.contains("w") ? "win" : settled.classList.contains("l") ? "lost" : ""); return; }
+      if (card.querySelector(".z-res")) return;
       var where = card.querySelector(".z-rt span"), name = card.querySelector(".z-hn"), tags = card.querySelector(".z-tags");
       if (!where || !name || !name.firstChild) return;
       var m = /^(.*?)[ ]+R([0-9]+)$/.exec(where.textContent.trim());
@@ -77,13 +99,6 @@ function client() {
     if (!bets) return;
     if (!s) { s = el("p", "dl-sum"); s.setAttribute("role", "status"); bets.before(s); }
     if (s.textContent !== t) s.textContent = t;
-    if (data && !document.querySelector("#today .dl-key")) {
-      var k = el("div", "dl-key");
-      [["var(--pos-s)", "var(--pos)", "Winning bet"], ["rgba(70,130,215,.18)", "#4A82CC", "Ran a place"], ["var(--neg-s)", "var(--neg)", "Losing bet"], ["var(--card)", "var(--line)", "No result yet"]].forEach(function (c) {
-        var x = el("span"), i = el("i"); i.style.background = c[0]; i.style.borderColor = c[1]; x.appendChild(i); x.appendChild(document.createTextNode(c[2])); k.appendChild(x);
-      });
-      s.after(k);
-    }
   }
   function load() {
     clearTimeout(timer);
@@ -106,4 +121,5 @@ function client() {
   setInterval(draw, 2000);
   load();
 }
+var tools = colours();
 client();

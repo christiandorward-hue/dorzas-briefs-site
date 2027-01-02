@@ -852,7 +852,7 @@ footer.z-foot p{margin:0 0 6px;max-width:80ch}
     <ol class="z-steps">
       <li><b>Rate every runner</b><p>Form, class, track and distance, barrier and pace, fitness, jockey and trainer, and any excuse for a poor run.</p></li>
       <li><b>Check the market</b><p>Our ratings become a chance for each horse and are weighed against the Betfair market, which is usually right.</p></li>
-      <li><b>Back likely winners</b><p>Most bets are Top picks: the horse most likely to win its race. Value bets are rare and kept to $8 or shorter.</p></li>
+      <li><b>Back likely winners</b><p>Most bets are Top picks: the horse most likely to win its race. Every Saturday and big race report also has one National value bet, from any track in Australia.</p></li>
       <li><b>Keep score</b><p>Every bet is settled at the Betfair starting price and stays on the record.</p></li>
     </ol>
     <div class="z-cols">
@@ -868,6 +868,7 @@ footer.z-foot p{margin:0 0 6px;max-width:80ch}
         <div><dt>Skip if Betfair over. </dt><dd>A horse drifting that far is telling you something.</dd></div>
         <div><dt>Top pick. </dt><dd>The horse most likely to win its race on our ratings, roughly a one in four chance or better.</dd></div>
         <div><dt>Strong mail. </dt><dd>The word on this horse is strong. A flat 1 unit, no minimum price.</dd></div>
+        <div><dt>National value. </dt><dd>One bet with every Saturday and big race report, from any track in Australia, where we think the market has the horse too long. A 0.5 unit bet, on trial and scored on its own.</dd></div>
         <div><dt>Saturday pick. </dt><dd>A smaller 0.5 unit play that just misses the full standard.</dd></div>
         <div><dt>Beat the SP. </dt><dd>How our price compared with the starting price.</dd></div></dl></div>
     </div>
@@ -924,7 +925,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function addDays(s,n){var d=ymd(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
   function quads(e){return (e.quaddies||[]).concat(e.quaddie?[e.quaddie]:[]).filter(Boolean);}
   function stakeTxt(u){if(!num(u))return '';return bank>0?'$'+(bank*u/100).toFixed(bank*u/100<100?2:0):(+u.toFixed(2))+'u';}
-  function kind(b){if(b._kind)return b._kind;if(b._q)return 'Quaddie';if(b.top)return 'Top pick';if(b.consensus)return 'Strong mail';if(b.early)return 'Early mail';var t=(b.bet||'').toLowerCase();
+  function kind(b){if(b._kind)return b._kind;if(b._q)return 'Quaddie';if(b.top)return 'Top pick';if(b.consensus)return 'Strong mail';if(b.early)return 'Early mail';var t=(b.bet||'').toLowerCase();if(t.indexOf('national')>=0)return 'National value';
     if(t.indexOf('top-up')>=0||t.indexOf('top up')>=0)return 'Top-up';if(t.indexOf('saturday')>=0)return 'Saturday pick';if(t.indexOf('each')>=0)return 'Each way';if(t.indexOf('future')>=0)return 'Futures';if(t.indexOf('multi')>=0)return 'Multi';return 'Value bet';}
   function resCls(b){var r=(b.result||'').toLowerCase();if(num(b.pl)){if(b.pl>0)return 'w';if(b.pl<0)return 'l';}if(/^won|landed|1st/.test(r))return 'w';if(/^lost|missed/.test(r))return 'l';return '';}
   function paras(t){return String(t||'').split('\n').filter(function(s){return s.trim();}).map(function(s){return el('p',{text:s});});}
@@ -983,7 +984,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var rc=clear($('z-recent'));L.slice(-8).reverse().forEach(function(x){rc.appendChild(el('li',{},[el('div',{},[el('div',{cls:'h',text:x.b.horse}),el('div',{cls:'m',text:nice(x.d)+' \u00b7 '+(x.b.race||x.e.title||'')+' \u00b7 '+kind(x.b)})]),el('span',{cls:'z-num '+cls(x.b.pl),text:fU(x.b.pl)})]));});
     if(!L.length)rc.appendChild(el('li',{},[el('span',{cls:'m',text:'Nothing settled yet.'})]));
     /* by type */
-    var g={},order=['Top pick','Top-up','Value bet','Saturday pick','Each way','Strong mail','Early mail','Quaddie','Futures','Multi'];L.forEach(function(x){var k=kind(x.b);(g[k]=g[k]||[]).push(x);});
+    var g={},order=['Top pick','Top-up','Value bet','National value','Saturday pick','Each way','Strong mail','Early mail','Quaddie','Futures','Multi'];L.forEach(function(x){var k=kind(x.b);(g[k]=g[k]||[]).push(x);});
     var tb=clear($('z-types'));tb.appendChild(el('thead',{},[el('tr',{},['Bet type','Bets','Won','Staked','Profit','Return'].map(function(h,i){return el('th',{cls:i?'r':'',text:h});}))]));
     var body=el('tbody');order.forEach(function(k){if(!g[k])return;var q=stats(g[k]);body.appendChild(el('tr',{},[el('td',{text:k}),el('td',{cls:'r',text:String(q.n)}),el('td',{cls:'r',text:String(q.w)}),el('td',{cls:'r',text:q.st.toFixed(2)+'u'}),el('td',{cls:'r '+cls(q.pl),text:fU(q.pl)}),el('td',{cls:'r '+cls(q.roi),text:pct(q.roi,0)})]));});
     tb.appendChild(body);tb.appendChild(el('tfoot',{},[el('tr',{},[el('td',{text:'All bets'}),el('td',{cls:'r',text:String(s.n)}),el('td',{cls:'r',text:String(s.w)}),el('td',{cls:'r',text:s.st.toFixed(2)+'u'}),el('td',{cls:'r '+cls(s.pl),text:fU(s.pl)}),el('td',{cls:'r '+cls(s.roi),text:pct(s.roi,0)})])]));
@@ -1002,13 +1003,14 @@ document.addEventListener('DOMContentLoaded',function(){
   function liveLegs(bets,d){var out=[],seen={};if(d!==TODAY)return out;bets.forEach(function(b){var m=/^(.+?)\s+R(\d+)\b/.exec(String(b.race||'').trim());if(!m||!b.horse)return;
     String(b.horse).split(/\s*,\s*/).forEach(function(h){h=h.trim();var l=m[1]+'~'+m[2]+'~'+h;if(h&&!seen[l]&&out.length<16){seen[l]=1;out.push(l);}});});return out;}
   function betCard(b,d){
+    if(/^\d{4}-\d\d-\d\d$/.test(b.raceDate||''))d=b.raceDate;
     var sl=sbLeg(b,d||'');
     var r=resCls(b),tags=[];
     if(b.best)tags.push(el('span',{cls:'z-tag gold',text:'Best bet'}));
     if(b.top)tags.push(el('span',{cls:'z-tag navy',text:'Top pick'}));
     if(b.consensus)tags.push(el('span',{cls:'z-tag gold',text:'Strong mail'}));
     if(b.early)tags.push(el('span',{cls:'z-tag',text:'Early mail'}));
-    if(!b.top&&!b.consensus)tags.push(el('span',{cls:'z-tag',text:b.bet||'Win'}));
+    if(!b.top&&!b.consensus)tags.push(el('span',{cls:'z-tag'+(/national/i.test(b.bet||'')?' green':''),text:b.bet||'Win'}));
     var grid=el('div',{cls:'z-grid'},[
       el('div',{},[el('div',{cls:'k',text:'Stake'}),el('div',{cls:'v',text:stakeTxt(b.stake)||'\u2014'})]),
       el('div',{},[el('div',{cls:'k',text:'Price'}),el('div',{cls:'v',text:num(b.price)?'$'+b.price.toFixed(2):(typeof b.price==='string'&&b.price)?b.price:b.top?'Betfair SP':'\u2014'})]),
@@ -1036,10 +1038,10 @@ document.addEventListener('DOMContentLoaded',function(){
     if(bets.length){var tot=bets.reduce(function(a,b){return a+(num(b.stake)?b.stake:0);},0);
       box.appendChild(el('div',{cls:'z-lbl',style:'margin:4px 0 8px',text:bets.length+' bet'+(bets.length>1?'s':'')+' \u00b7 '+(+tot.toFixed(2))+' units in total'}));
       box.appendChild(el('div',{cls:'z-bets'},bets.map(function(b){return betCard(b,sbDay(e));})));
-      var sbR={},sbN=0,sls=bets.map(function(b){return sbLeg(b,sbDay(e));}).filter(Boolean).filter(function(l){sbN++;var k=l.split('~').slice(0,2).join('~');if(sbR[k])return false;return sbR[k]=true;});
+      var sbR={},sbN=0,sls=bets.filter(function(b){return !b.raceDate||b.raceDate===sbDay(e);}).map(function(b){return sbLeg(b,sbDay(e));}).filter(Boolean).filter(function(l){sbN++;var k=l.split('~').slice(0,2).join('~');if(sbR[k])return false;return sbR[k]=true;});
       if(sls.length>1)box.appendChild(el('p',{cls:'z-why',style:'margin-top:10px'},[sbBtn(sbDay(e),sls,sbN>sls.length?'Add '+sls.length+' to Sportsbet slip, one per race':'Add all '+sls.length+' to Sportsbet slip')]));
       if(sls.length)box.appendChild(el('p',{cls:'z-fine',text:'The button fills your slip and you set the stake. Sportsbet prices are fixed odds, while our record is at Betfair SP, so check each price against the minimum first.'+(sls.length>1?' Bets go in as singles. Sportsbet also offers a multi, which is not our bet.':'')}));
-      var lv=liveLegs(bets,sbDay(e));
+      var lv=liveLegs(bets.filter(function(b){return !b.raceDate||b.raceDate===sbDay(e);}),sbDay(e));
       if(lv.length)box.appendChild(el('p',{cls:'z-why',style:'margin-top:10px'},[el('a',{cls:'z-btn',style:'background:var(--navy);color:#fff',href:'https://bet.dorzasbriefs.com/live?d='+sbDay(e)+lv.map(function(l){return '&b='+encodeURIComponent(l);}).join(''),target:'_blank',rel:'noopener',text:'Live results'}),' Where each runner finished, a minute or two after each race.']));}
     quads(e).forEach(function(q){box.appendChild(el('div',{cls:'z-quad',style:'margin-top:10px'},[el('div',{cls:'z-lbl',text:'Quaddie \u00b7 '+(q.meeting||'')}),
       el('div',{cls:'z-legs'},(q.legs||[]).map(function(l){return el('div',{cls:'z-leg'},[el('b',{text:String(l.race||'')}),(l.runners||[]).join(', ')]);})),
@@ -1307,7 +1309,7 @@ document.addEventListener('DOMContentLoaded',function(){
       last.forEach(function(x){sb.appendChild(el('i',{cls:x.pl>0?'w':'',title:(x.horse||'Quaddie')+': '+fmtU(x.pl)}));});
       sb.appendChild(el('span',{text:last.filter(function(x){return x.pl>0;}).length+' in front, newest on the right'}));sb.hidden=false;}
     // by bet type
-    var groups=[['Value bets',function(b){return !b._q&&!b.early&&!b.top&&!b.consensus&&b.bet!=='Saturday pick'&&b.bet!=='Futures win';}],['Top picks',function(b){return !!b.top&&!b.early&&!b.consensus&&!b._q;}],['Strong mail',function(b){return !!b.consensus&&!b.early&&!b._q;}],['Saturday picks',function(b){return b.bet==='Saturday pick'&&!b.early;}],
+    var groups=[['Value bets',function(b){return !b._q&&!b.early&&!b.top&&!b.consensus&&b.bet!=='Saturday pick'&&b.bet!=='Futures win'&&!/national/i.test(b.bet||'');}],['National value',function(b){return /national/i.test(b.bet||'');}],['Top picks',function(b){return !!b.top&&!b.early&&!b.consensus&&!b._q;}],['Strong mail',function(b){return !!b.consensus&&!b.early&&!b._q;}],['Saturday picks',function(b){return b.bet==='Saturday pick'&&!b.early;}],
       ['Early mail',function(b){return !!b.early;}],['Quaddies',function(b){return !!b._q;}],['Futures',function(b){return b.bet==='Futures win';}]];
     var tb=el('tbody');
     function tr(name,g){tb.appendChild(el('tr',null,[el('td',{text:name}),el('td',{cls:'r',text:String(g.n)}),el('td',{cls:'r',text:g.staked.toFixed(1)+'u'}),
